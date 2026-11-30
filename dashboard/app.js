@@ -285,10 +285,14 @@ module.exports = async (api) => {
 		res.status(404).render("404");
 	});
 
-	// catch global error	
+	// Centralized dashboard error handling: never leave failed requests hanging.
 	app.use((err, req, res, next) => {
+		if (res.headersSent)
+			return next(err);
 		if (err.message == "Login sessions require session support. Did you forget to use `express-session` middleware?")
 			return res.status(500).send(getText("app", "serverError"));
+		utils.log.error("DASHBOARD", "Unhandled dashboard error", err);
+		return res.status(500).send(getText("app", "serverError"));
 	});
 
 	// Respect the hosting platform port (Render, Railway, etc.) while keeping local defaults.
